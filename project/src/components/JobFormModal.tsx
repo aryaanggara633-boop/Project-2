@@ -1,0 +1,140 @@
+import { useState } from 'react';
+import { Modal, Field, TextInput, TextArea, Select } from '@/components/ui';
+import { useToast } from '@/components/ui';
+import { supabase } from '@/lib/supabase';
+import type { Job } from '@/lib/types';
+import { PAYMENT_STATUSES, JOB_STATUSES } from '@/lib/types';
+
+const CATEGORIES = ['Pernikahan', 'Pre-Wedding', 'Keluarga', 'Produk', 'Event', 'Studio', 'Lainnya'];
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+  defaultDate?: string;
+}
+
+export default function JobFormModal({ open, onClose, onSaved, defaultDate }: Props) {
+  const toast = useToast();
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState(() => blank(defaultDate));
+
+  const set = (k: keyof Job, v: string) => setForm((f) => ({ ...f, [k]: v }));
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    const payload = {
+      job_date: form.job_date,
+      start_time: form.start_time || null,
+      client_name: form.client_name,
+      client_phone: form.client_phone,
+      project_name: form.project_name,
+      category: form.category,
+      location: form.location,
+      project_value: Number(form.project_value) || 0,
+      payment_status: form.payment_status,
+      job_status: form.job_status,
+      notes: form.notes,
+    };
+    const { error } = await supabase.from('jobs').insert(payload);
+    setSaving(false);
+    if (error) {
+      toast.error('Gagal menyimpan job: ' + error.message);
+      return;
+    }
+    toast.success('Job baru berhasil ditambahkan.');
+    setForm(blank());
+    onSaved();
+    onClose();
+  };
+
+  return (
+    <Modal open={open} onClose={onClose} title="Tambah Job Baru" wide>
+      <form id="job-form" onSubmit={submit} className="space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field label="Tanggal Job" required>
+            <TextInput
+              type="date"
+              required
+              value={form.job_date}
+              onChange={(e) => set('job_date', e.target.value)}
+            />
+          </Field>
+          <Field label="Jam Mulai">
+            <TextInput type="time" value={form.start_time} onChange={(e) => set('start_time', e.target.value)} />
+          </Field>
+          <Field label="Nama Klien" required>
+            <TextInput required value={form.client_name} onChange={(e) => set('client_name', e.target.value)} placeholder="Nama klien" />
+          </Field>
+          <Field label="No. HP Klien">
+            <TextInput value={form.client_phone} onChange={(e) => set('client_phone', e.target.value)} placeholder="08xx-xxxx-xxxx" />
+          </Field>
+          <Field label="Nama Proyek" required>
+            <TextInput required value={form.project_name} onChange={(e) => set('project_name', e.target.value)} placeholder="Contoh: Pernikahan Andi & Rani" />
+          </Field>
+          <Field label="Kategori">
+            <Select value={form.category} onChange={(e) => set('category', e.target.value)}>
+              {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </Select>
+          </Field>
+          <Field label="Lokasi">
+            <TextInput value={form.location} onChange={(e) => set('location', e.target.value)} placeholder="Contoh: Gedung Serbaguna Bandung" />
+          </Field>
+          <Field label="Nilai Proyek (Rp)">
+            <TextInput
+              type="number"
+              min={0}
+              step={1}
+              value={form.project_value}
+              onChange={(e) => set('project_value', e.target.value)}
+              placeholder="1500000"
+            />
+          </Field>
+          <Field label="Status Pembayaran">
+            <Select value={form.payment_status} onChange={(e) => set('payment_status', e.target.value)}>
+              {PAYMENT_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+            </Select>
+          </Field>
+          <Field label="Status Job">
+            <Select value={form.job_status} onChange={(e) => set('job_status', e.target.value)}>
+              {JOB_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+            </Select>
+          </Field>
+        </div>
+        <Field label="Catatan">
+          <TextArea value={form.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Detail paket, permintaan khusus klien, dll." />
+        </Field>
+        <div className="flex justify-end gap-3 pt-2">
+          <button type="button" onClick={onClose} className="rounded-xl px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+            Batal
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            className="rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-sm font-semibold px-5 py-2.5 transition"
+          >
+            {saving ? 'Menyimpan...' : 'Simpan Job'}
+          </button>
+        </div>
+      </form>
+      {toast.node}
+    </Modal>
+  );
+}
+
+function blank(date?: string) {
+  return {
+    job_date: date ?? new Date().toISOString().slice(0, 10),
+    start_time: '',
+    client_name: '',
+    client_phone: '',
+    project_name: '',
+    category: 'Pernikahan',
+    location: '',
+    project_value: '',
+    payment_status: 'Belum Bayar' as Job['payment_status'],
+    job_status: 'Terjadwal' as Job['job_status'],
+    notes: '',
+  };
+}
