@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+body {
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Transisi Halaman ala iOS (tanpa mengunci transform di akhir animasi) */
+@keyframes iosPageEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ios-page-transition {
+  animation: iosPageEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Efek membal halus saat tombol atau menu disentuh di iPhone */
+button:active,
+a:active {
+  transform: scale(0.97);
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+}
